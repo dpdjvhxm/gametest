@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>리셀 제국 타이쿤 1.0</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <nav class="topbar" aria-label="게임 정보">
+          <div>
+            <p class="eyebrow">Used Luxury Idle Tycoon</p>
+            <h1>리셀 제국 타이쿤</h1>
+          </div>
+          <div class="top-actions">
+            <button id="saveGame" class="ghost-button" type="button">저장</button>
+            <button id="resetGame" class="danger-button" type="button">초기화</button>
+          </div>
+        </nav>
+        <section class="hero-grid">
+          <div class="hero-copy">
+            <p class="version">Version 1.0</p>
+            <h2>중고명품 매입점에서 시작해 브랜드 리셀 제국을 키우세요.</h2>
+            <p>
+              상품 감정, 매입, 판매, 재고 관리, 직원 채용, 매장 확장까지 한 화면에서 즐기는
+              브라우저 기반 방치형 타이쿤 게임입니다.
+            </p>
+            <div class="hero-actions">
+              <button id="appraiseButton" class="primary-button" type="button">상품 감정하기</button>
+              <button id="sellBestButton" class="secondary-button" type="button">추천 판매 실행</button>
+            </div>
+          </div>
+          <div class="hero-card" aria-live="polite">
+            <span class="card-label">오늘의 매장 등급</span>
+            <strong id="storeRank">골목 매입점</strong>
+            <p id="rankHint">명성 100을 달성하면 번화가 쇼룸으로 성장합니다.</p>
+          </div>
+        </section>
+      </header>
+
+      <main>
+        <section class="stats-grid" aria-label="핵심 지표">
+          <article class="stat-card accent">
+            <span>현금</span>
+            <strong id="cash">₩0</strong>
+            <small id="cashPerMinute">분당 순익 ₩0</small>
+          </article>
+          <article class="stat-card">
+            <span>명성</span>
+            <strong id="reputation">0</strong>
+            <small>높을수록 고가 상품 등장</small>
+          </article>
+          <article class="stat-card">
+            <span>재고</span>
+            <strong><span id="inventoryCount">0</span>/<span id="inventoryLimit">0</span></strong>
+            <small>보관 한도 관리 필요</small>
+          </article>
+          <article class="stat-card">
+            <span>감정 정확도</span>
+            <strong id="accuracy">0%</strong>
+            <small>위조품 손실 감소</small>
+          </article>
+        </section>
+
+        <section class="game-layout">
+          <div class="left-column">
+            <section class="panel deal-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Appraisal Desk</p>
+                  <h2>감정 & 매입</h2>
+                </div>
+                <span id="dealTimer" class="pill">대기 중</span>
+              </div>
+              <div id="dealEmpty" class="empty-state">
+                <strong>새 상품을 감정해 보세요.</strong>
+                <p>브랜드, 상태, 희소성에 따라 수익률이 달라집니다.</p>
+              </div>
+              <div id="dealCard" class="deal-card hidden">
+                <div class="product-art" id="productArt">B</div>
+                <div class="deal-info">
+                  <span id="dealBrand" class="brand-chip">Brand</span>
+                  <h3 id="dealName">상품명</h3>
+                  <dl>
+                    <div><dt>상태</dt><dd id="dealCondition">A</dd></div>
+                    <div><dt>희소성</dt><dd id="dealRarity">보통</dd></div>
+                    <div><dt>진품 확률</dt><dd id="dealAuthenticity">90%</dd></div>
+                    <div><dt>예상 판매가</dt><dd id="dealValue">₩0</dd></div>
+                  </dl>
+                </div>
+                <div class="offer-box">
+                  <span>매입 제안가</span>
+                  <strong id="dealCost">₩0</strong>
+                  <button id="buyButton" class="primary-button" type="button">매입하기</button>
+                  <button id="skipButton" class="ghost-button" type="button">패스</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Inventory</p>
+                  <h2>보유 재고</h2>
+                </div>
+                <button id="sellAllButton" class="secondary-button compact" type="button">일괄 판매</button>
+              </div>
+              <div id="inventoryList" class="inventory-list"></div>
+            </section>
+          </div>
+
+          <aside class="right-column">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Expansion</p>
+                  <h2>업그레이드</h2>
+                </div>
+              </div>
+              <div id="upgradeList" class="upgrade-list"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Staff</p>
+                  <h2>직원 채용</h2>
+                </div>
+              </div>
+              <div id="staffList" class="upgrade-list"></div>
+            </section>
+          </aside>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Live Log</p>
+              <h2>매장 기록</h2>
+            </div>
+          </div>
+          <ol id="logList" class="log-list" aria-live="polite"></ol>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>
