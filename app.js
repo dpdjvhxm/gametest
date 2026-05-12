@@ -1,6 +1,8 @@
 const STORAGE_KEY = "luxury-resale-tycoon-v1";
 const TICK_MS = 1000;
 const AUTO_SAVE_MS = 10000;
+const WALK_IN_DEAL_MS = 12000;
+const AMBIENT_EVENT_MS = 4000;
 
 const brands = [
   { name: "Chanel", short: "C", base: 3200000, demand: 1.18 },
@@ -46,6 +48,15 @@ const ranks = [
   { name: "글로벌 리셀 그룹", reputation: 700, next: "이미 업계 최고 등급입니다. 순익 극대화에 도전하세요." },
 ];
 
+const marketMoods = ["차분", "문의 증가", "경매 열기", "VIP 방문", "한정판 소문"];
+const ambientEvents = [
+  "쇼룸 앞 쇼윈도 조명이 켜지고 방문객이 머뭅니다.",
+  "온라인 채팅으로 가격 문의가 들어왔습니다.",
+  "라이브 커머스 대기열에 신규 시청자가 합류했습니다.",
+  "감정 데스크에서 홀로그램 라벨을 스캔했습니다.",
+  "SNS에서 오늘의 추천 재고가 공유되고 있습니다.",
+];
+
 const state = loadState();
 let currentDeal = null;
 let lastTick = Date.now();
@@ -67,6 +78,10 @@ function defaultState() {
     logs: ["작은 중고명품 매입점을 오픈했습니다. 첫 진품을 찾아보세요."],
     lifetimeProfit: 0,
     soldCount: 0,
+    visitorCount: 0,
+    walkInProgress: 0,
+    ambientProgress: 0,
+    marketMood: "차분",
     lastUpdated: Date.now(),
   };
 }
@@ -107,7 +122,7 @@ function getRank() {
   return ranks.reduce((best, rank) => (state.reputation >= rank.reputation ? rank : best), ranks[0]);
 }
 
-function createDeal() {
+function createDeal(source = "manual") {
   if (state.inventory.length >= getInventoryLimit()) {
     showToast("보관실이 가득 찼습니다. 판매하거나 보관실을 업그레이드하세요.");
     return;
@@ -124,6 +139,7 @@ function createDeal() {
   const fakeRisk = clamp(18 - getAccuracy() * 0.13 + rarity.multiplier * 2.5, 1, 22);
   currentDeal = {
     id: createId(),
+    source,
     brand: brand.name,
     short: brand.short,
     name: `${brand.name} ${rarity.label} ${productType}`,
@@ -134,6 +150,12 @@ function createDeal() {
     cost: Math.round(cost),
     acquiredAt: Date.now(),
   };
+  if (source === "walk-in") {
+    addLog(`워크인 고객이 <b>${currentDeal.name}</b> 감정을 요청했습니다.`);
+    showToast("새 워크인 상품이 감정 데스크에 도착했습니다.");
+  } else if (source === "buyer") {
+    addLog("매입 바이어가 새 상품을 감정 데스크에 올렸습니다.");
+  }
   render();
 }
 
@@ -223,14 +245,15 @@ function tick() {
   const elapsed = now - lastTick;
   lastTick = now;
 
+  updateAmbientStore(elapsed);
+
   const buyerLevel = getStaffLevel("buyer");
   if (!currentDeal && buyerLevel > 0 && state.inventory.length < getInventoryLimit()) {
     state.buyerProgress = (state.buyerProgress ?? 0) + elapsed;
     const buyerInterval = Math.max(7000, 18000 - buyerLevel * 2200);
     if (state.buyerProgress >= buyerInterval) {
       state.buyerProgress = 0;
-      createDeal();
-      addLog("매입 바이어가 새 상품을 감정 데스크에 올렸습니다.");
+      createDeal("buyer");
     }
   }
 
@@ -248,7 +271,31 @@ function tick() {
     lastAutoSave = now;
     saveState(false);
   }
+  renderActivity();
   renderTimerLabels();
+}
+
+function updateAmbientStore(elapsed) {
+  const showroomBoost = getUpgradeLevel("showroom") * 450;
+  state.walkInProgress = (state.walkInProgress ?? 0) + elapsed + showroomBoost;
+  state.ambientProgress = (state.ambientProgress ?? 0) + elapsed;
+
+  if (state.ambientProgress >= AMBIENT_EVENT_MS) {
+    state.ambientProgress = 0;
+    state.visitorCount = (state.visitorCount ?? 0) + 1 + Math.floor(Math.random() * (2 + getUpgradeLevel("marketing")));
+    state.marketMood = marketMoods[Math.floor(Math.random() * marketMoods.length)];
+    addLog(ambientEvents[Math.floor(Math.random() * ambientEvents.length)]);
+    renderLogs();
+  }
+
+  if (!currentDeal && state.inventory.length < getInventoryLimit() && state.walkInProgress >= getWalkInInterval()) {
+    state.walkInProgress = 0;
+    createDeal("walk-in");
+  }
+}
+
+function getWalkInInterval() {
+  return Math.max(5500, WALK_IN_DEAL_MS - getUpgradeLevel("showroom") * 900 - getStaffLevel("buyer") * 600);
 }
 
 function addLog(message) {
@@ -272,6 +319,7 @@ function render() {
   const rank = getRank();
   $("storeRank").textContent = rank.name;
   $("rankHint").textContent = rank.next;
+  renderActivity();
 
   renderDeal();
   renderInventory();
@@ -353,6 +401,17 @@ function renderLogs() {
   $("logList").innerHTML = state.logs.map((log) => `<li>${log}</li>`).join("");
 }
 
+function renderActivity() {
+  $("marketMood").textContent = state.marketMood ?? "차분";
+  $("visitorCount").textContent = `${(state.visitorCount ?? 0).toLocaleString("ko-KR")}명`;
+  if (currentDeal) {
+    $("autoScoutTimer").textContent = "감정 대기";
+    return;
+  }
+  const remaining = Math.ceil((getWalkInInterval() - (state.walkInProgress ?? 0)) / 1000);
+  $("autoScoutTimer").textContent = `${Math.max(1, remaining)}초`;
+}
+
 function renderTimerLabels() {
   const buyerLevel = getStaffLevel("buyer");
   if (currentDeal) {
@@ -362,7 +421,8 @@ function renderTimerLabels() {
     const remaining = Math.ceil((interval - (state.buyerProgress ?? 0)) / 1000);
     $("dealTimer").textContent = `자동 감정 ${Math.max(1, remaining)}초`;
   } else {
-    $("dealTimer").textContent = "수동 감정";
+    const remaining = Math.ceil((getWalkInInterval() - (state.walkInProgress ?? 0)) / 1000);
+    $("dealTimer").textContent = `워크인 ${Math.max(1, remaining)}초`;
   }
 }
 
@@ -383,7 +443,7 @@ function resetGame() {
   showToast("새 매장을 오픈했습니다.");
 }
 
-$("appraiseButton").addEventListener("click", createDeal);
+$("appraiseButton").addEventListener("click", () => { state.walkInProgress = 0; createDeal("manual"); });
 $("buyButton").addEventListener("click", buyDeal);
 $("skipButton").addEventListener("click", () => { currentDeal = null; render(); });
 $("sellBestButton").addEventListener("click", sellBestItem);
