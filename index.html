@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>리셀 제국 타이쿤 1.0</title>
+    <title>리셀 제국 타이쿤 1.1</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -24,7 +24,7 @@
         </nav>
         <section class="hero-grid">
           <div class="hero-copy">
-            <p class="version">Version 1.0</p>
+            <p class="version">Version 1.1 · Live Store</p>
             <h2>중고명품 매입점에서 시작해 브랜드 리셀 제국을 키우세요.</h2>
             <p>
               상품 감정, 매입, 판매, 재고 관리, 직원 채용, 매장 확장까지 한 화면에서 즐기는
@@ -36,9 +36,16 @@
             </div>
           </div>
           <div class="hero-card" aria-live="polite">
-            <span class="card-label">오늘의 매장 등급</span>
-            <strong id="storeRank">골목 매입점</strong>
-            <p id="rankHint">명성 100을 달성하면 번화가 쇼룸으로 성장합니다.</p>
+            <div>
+              <span class="card-label">오늘의 매장 등급</span>
+              <strong id="storeRank">골목 매입점</strong>
+              <p id="rankHint">명성 100을 달성하면 번화가 쇼룸으로 성장합니다.</p>
+            </div>
+            <div class="live-store">
+              <div><span>시장 분위기</span><strong id="marketMood">보통</strong></div>
+              <div><span>방문객</span><strong id="visitorCount">0명</strong></div>
+              <div><span>다음 자동 입고</span><strong id="autoScoutTimer">대기</strong></div>
+            </div>
           </div>
         </section>
       </header>
@@ -134,17 +141,18 @@
               </div>
               <div id="staffList" class="upgrade-list"></div>
             </section>
-          </aside>
-        </section>
 
-        <section class="panel log-panel">
-          <div class="panel-header">
-            <div>
-              <p class="eyebrow">Live Log</p>
-              <h2>매장 기록</h2>
-            </div>
-          </div>
-          <ol id="logList" class="log-list" aria-live="polite"></ol>
+            <section class="panel log-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Live Log</p>
+                  <h2>매장 기록</h2>
+                </div>
+                <span class="pulse-dot" aria-label="실시간 활동 중"></span>
+              </div>
+              <ol id="logList" class="log-list" aria-live="polite"></ol>
+            </section>
+          </aside>
         </section>
       </main>
     </div>
