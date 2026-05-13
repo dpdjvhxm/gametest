@@ -68,6 +68,42 @@ const money = (value) => `₩${Math.max(0, Math.floor(value)).toLocaleString("ko
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const createId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
+const productIcons = {
+  "토트백": { emoji: "👜", path: "M56 92h144l-12 104H68L56 92Zm38 0V73c0-23 16-39 34-39s34 16 34 39v19h-16V73c0-14-8-23-18-23s-18 9-18 23v19H94Z", accent: "M84 121h88v16H84zM94 154h68v13H94z" },
+  "크로스백": { emoji: "💼", path: "M65 94h126c10 0 18 8 18 18v71c0 10-8 18-18 18H65c-10 0-18-8-18-18v-71c0-10 8-18 18-18Zm24 0c7-25 22-39 39-39s32 14 39 39h-18c-5-14-12-22-21-22s-16 8-21 22H89Z", accent: "M46 130h164v17H46zM118 138h20v19h-20z" },
+  "지갑": { emoji: "👛", path: "M48 86h151c10 0 18 8 18 18v88c0 10-8 18-18 18H48c-10 0-18-8-18-18v-88c0-10 8-18 18-18Zm121 43h48v46h-48c-13 0-23-10-23-23s10-23 23-23Z", accent: "M169 146h18v13h-18zM47 111h84v12H47z" },
+  "시계": { emoji: "⌚", path: "M103 26h50l-8 54c20 7 34 26 34 48s-14 41-34 48l8 54h-50l8-54c-20-7-34-26-34-48s14-41 34-48l-8-54Zm25 75a27 27 0 1 0 0 54 27 27 0 0 0 0-54Z", accent: "M124 111h10v22l20 13-7 10-23-16z" },
+  "스카프": { emoji: "🧣", path: "M79 48c48 11 86 38 114 81 8 12 5 28-7 36-12 8-28 5-36-7-19-29-45-48-80-57L79 48Zm0 0-23 140c-2 14 7 26 21 28s26-7 28-21l11-69c-14-11-27-18-46-25l9-53Z", accent: "M77 69c36 10 66 31 90 62M68 116l39 20M62 151l39 20" },
+  "주얼리": { emoji: "💎", path: "M128 42 210 96l-82 118L46 96l82-54Zm-48 58 48 69 48-69H80Zm12-26h72l-36-23-36 23Z", accent: "M80 100h96M94 75l34 94M162 75l-34 94" },
+  "백팩": { emoji: "🎒", path: "M77 91c0-31 20-54 51-54s51 23 51 54v92c0 18-14 32-32 32H109c-18 0-32-14-32-32V91Zm30-1h42c0-15-8-25-21-25s-21 10-21 25Zm-46 29h16v66H61c-12 0-21-9-21-21v-24c0-12 9-21 21-21Zm118 0h16c12 0 21 9 21 21v24c0 12-9 21-21 21h-16v-66Z", accent: "M96 125h64v17H96zM105 166h46v13h-46z" },
+};
+
+function getProductType(item) {
+  return item.productType ?? productTypes.find((type) => item.name?.includes(type)) ?? "토트백";
+}
+
+function productImage(type, label = "") {
+  const icon = productIcons[type] ?? productIcons["토트백"];
+  return `
+    <svg viewBox="0 0 256 256" role="img" aria-label="${label || type} 이미지">
+      <defs>
+        <linearGradient id="luxuryFill" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stop-color="#3a2814" />
+          <stop offset="0.58" stop-color="#8f5f20" />
+          <stop offset="1" stop-color="#f8d477" />
+        </linearGradient>
+        <linearGradient id="shine" x1="0" x2="1">
+          <stop offset="0" stop-color="#fff4c9" stop-opacity="0.92" />
+          <stop offset="1" stop-color="#f3c969" stop-opacity="0.22" />
+        </linearGradient>
+      </defs>
+      <circle cx="128" cy="128" r="112" fill="rgba(255,255,255,0.22)" />
+      <path d="${icon.path}" fill="url(#luxuryFill)" stroke="#fff2bd" stroke-width="5" stroke-linejoin="round" />
+      <path d="${icon.accent}" fill="none" stroke="url(#shine)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="128" y="236" text-anchor="middle" fill="#4b320d" font-size="26" font-weight="900">${icon.emoji}</text>
+    </svg>`;
+}
+
 function defaultState() {
   return {
     cash: 12000000,
@@ -143,6 +179,7 @@ function createDeal(source = "manual") {
     brand: brand.name,
     short: brand.short,
     name: `${brand.name} ${rarity.label} ${productType}`,
+    productType,
     condition: condition.label,
     rarity: rarity.label,
     authenticity: Math.round(100 - fakeRisk),
@@ -333,7 +370,7 @@ function renderDeal() {
   $("dealEmpty").classList.toggle("hidden", Boolean(currentDeal));
   $("dealCard").classList.toggle("hidden", !currentDeal);
   if (!currentDeal) return;
-  $("productArt").textContent = currentDeal.short;
+  $("productArt").innerHTML = productImage(getProductType(currentDeal), currentDeal.name);
   $("dealBrand").textContent = currentDeal.brand;
   $("dealName").textContent = currentDeal.name;
   $("dealCondition").textContent = currentDeal.condition;
@@ -352,12 +389,15 @@ function renderInventory() {
   }
   list.innerHTML = state.inventory.map((item) => `
     <article class="inventory-item">
-      <div>
-        <h3>${item.name}</h3>
-        <p>${item.condition} · ${item.rarity} · 매입가 ${money(item.cost)}</p>
-        <div class="item-meta">
-          <span>예상가 ${money(item.value)}</span>
-          <span>예상마진 ${money(item.value - item.cost)}</span>
+      <div class="inventory-main">
+        <div class="item-thumb">${productImage(getProductType(item), item.name)}</div>
+        <div>
+          <h3>${item.name}</h3>
+          <p>${item.condition} · ${item.rarity} · 매입가 ${money(item.cost)}</p>
+          <div class="item-meta">
+            <span>예상가 ${money(item.value)}</span>
+            <span>예상마진 ${money(item.value - item.cost)}</span>
+          </div>
         </div>
       </div>
       <div class="price-action">
@@ -399,6 +439,26 @@ function renderProgression(type, definitions, levels, root) {
 
 function renderLogs() {
   $("logList").innerHTML = state.logs.map((log) => `<li>${log}</li>`).join("");
+}
+
+function selectTab(tabName) {
+  document.querySelectorAll("[data-tab]").forEach((button) => {
+    const active = button.dataset.tab === tabName;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  {
+    const panels = {
+      upgrade: $("upgradePanel"),
+      staff: $("staffPanel"),
+      log: $("logPanel"),
+    };
+    Object.entries(panels).forEach(([name, panel]) => {
+      const active = name === tabName;
+      panel.classList.toggle("active", active);
+      panel.hidden = !active;
+    });
+  }
 }
 
 function renderActivity() {
@@ -450,6 +510,9 @@ $("sellBestButton").addEventListener("click", sellBestItem);
 $("sellAllButton").addEventListener("click", sellAll);
 $("saveGame").addEventListener("click", () => saveState(true));
 $("resetGame").addEventListener("click", resetGame);
+document.querySelectorAll("[data-tab]").forEach((button) => {
+  button.addEventListener("click", () => selectTab(button.dataset.tab));
+});
 
 render();
 setInterval(tick, TICK_MS);
